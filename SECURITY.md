@@ -1,7 +1,7 @@
 # Security Assessment - Smart Waitlist & Referral Engine
 
-**Date:** 2026-09-06  
-**Scope:** Auth, RLS, XSS, injection, Stripe webhooks, CORS, secrets, admin allow-list  
+**Date:** 2026-12-30  
+**Scope:** Auth, RLS, XSS, injection, Stripe webhooks, CSP, CORS, secrets, admin allow-list
 **Context:** Public deploy is a **real full-stack app** (Vercel + Supabase Auth/Postgres + optional Stripe). This is not a client-only demo.
 
 ---
@@ -64,6 +64,7 @@
 
 - Stripe Checkout + Customer Portal + `/api/webhooks/stripe`.
 - Signature verified with `STRIPE_WEBHOOK_SECRET`. Unsigned bodies are rejected.
+- Paid tiers are checked against an explicit `pro | founder` allow-list before price resolution and before any webhook tier write. Dynamic object lookup on untrusted tier names is not used.
 - If `STRIPE_SECRET_KEY` is unset, checkout returns null and the UI can fall back to demo upgrades. Document that demo mode must **not** be left on in a real launch.
 
 ---
@@ -93,7 +94,7 @@
 | `/api/webhooks/stripe` | Stripe signature | No cookie auth. |
 | `/api/og` | Public | Referral OG image from public profile fields. |
 
-Security headers (frame deny, nosniff, referrer, permissions-policy, HSTS on Vercel) are set in `next.config.ts` / `vercel.json`. `X-Powered-By` is off.
+Security headers are set in `next.config.ts` and `vercel.json`: frame deny, nosniff, referrer, permissions-policy, COOP, HSTS, and a Content-Security-Policy. The CSP allows self plus the Supabase and Stripe endpoints actually used by the app; `'unsafe-inline'` is required for Next.js inline bootstrap data. Hashed `/_next/static` assets get an immutable one-year cache rule while documents stay revalidated. `X-Powered-By` is off.
 
 ---
 
@@ -103,10 +104,11 @@ Security headers (frame deny, nosniff, referrer, permissions-policy, HSTS on Ver
 
 ---
 
-## 8. Dependency audit (2026-08-21)
+## 8. Dependency audit (2026-12-30)
 
-- **Done:** Next `16.2.9` → `16.3.1` (PostCSS XSS / source-map advisories).
-- **Done:** Removed `@vercel/og` (sharp/libvips CVEs). OG images use `next/og`.
+- Next.js `16.5.3`, `eslint-config-next` `16.5.3`, `npm audit --omit=dev` reports **0 vulnerabilities**, and GitHub Dependabot lists **0 open alerts**.
+- Removed unused `tw-animate-css` and migrated `src/middleware.ts` to Next 16 `src/proxy.ts` (Node.js runtime, no Edge deprecation warning).
+- **Done previously:** Next `16.2.9` → `16.3.1` (PostCSS XSS / source-map advisories); removed `@vercel/og` (sharp/libvips CVEs), OG images use `next/og`.
 
 Dependabot still ignores *unrelated* majors (eslint 10, recharts 3, lucide 1, typescript 7) that have broken preview deploys on other repos.
 
@@ -124,8 +126,4 @@ npm audit --omit=dev
 
 ## Repository visibility
 
-This repository is currently **public** for portfolio review. When the open-source
-build story is no longer needed, **the GitHub repo will go private**. Making the
-repo private reduces source disclosure; it does **not** replace strong production
-secrets, auth allow-lists, webhook signatures, or Vercel/Actions environment
-hygiene. Rotate any credential that was pasted into chat, tickets, or screenshots.
+This repository is public. Source visibility is not a substitute for server-only secrets, tight `ADMIN_EMAILS`, signed webhooks, and Vercel/Actions environment hygiene. Rotate any credential that was pasted into chat, tickets, or screenshots.

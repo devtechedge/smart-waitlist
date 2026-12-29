@@ -2,8 +2,8 @@
 
 Production-ready SaaS waitlist with viral referral loops, live position tracking, admin analytics, Stripe tiers, and full RLS. Built with Next.js 16, Supabase, Drizzle ORM, and shadcn/ui.
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black?logo=vercel)](https://smart-waitlist-engine.vercel.app/)
 [![CI](https://github.com/devtechedge/smart-waitlist/actions/workflows/ci.yml/badge.svg)](https://github.com/devtechedge/smart-waitlist/actions/workflows/ci.yml)
-![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black?logo=vercel)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)
 ![Supabase](https://img.shields.io/badge/Supabase-Postgres-3ecf8e?logo=supabase)
@@ -21,11 +21,11 @@ Production-ready SaaS waitlist with viral referral loops, live position tracking
 
 | Landing / Hero | How it works |
 |---------------|--------------|
-| ![Landing](docs/screenshots/Screenshot%202026-07-27%20051317.png) | ![How it works](docs/screenshots/work.png) |
+| ![Landing](docs/screenshots/01-landing.png) | ![How it works](docs/screenshots/02-how-it-works.png) |
 
 | Dashboard | Admin / Analytics |
 |-----------|-------------------|
-| ![Dashboard](docs/screenshots/Screenshot%202026-07-27%20053200.png) | ![Admin](docs/screenshots/Screenshot%202026-07-27%20053209.png) |
+| ![Dashboard](docs/screenshots/03-dashboard.png) | ![Admin](docs/screenshots/04-admin.png) |
 
 ## Features
 
