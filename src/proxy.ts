@@ -1,8 +1,8 @@
 import { updateSession } from "@/lib/supabase/middleware";
 
 /**
- * Next.js Middleware - Supabase Auth Session Refresh + Route Guard
- * ----------------------------------------------------------------
+ * Next.js Proxy - Supabase Auth Session Refresh + Route Guard
+ * ----------------------------------------------------------
  * Runs on every matched request (see `matcher` below). Delegates to
  * `updateSession()` which:
  *   1. Constructs a Supabase client backed by the request cookies.
@@ -13,27 +13,26 @@ import { updateSession } from "@/lib/supabase/middleware";
  *   4. Redirects already-authenticated users away from `/signin` and
  *      `/signup` to `/dashboard`.
  *
- * Why middleware (not just page-level guards)?
+ * Why proxy (not just page-level guards)?
  *   - Token refresh happens BEFORE the page renders, so Server Components
  *     always see a valid session.
- *   - Redirects happen at the edge, avoiding a full server render for
- *     unauthorized requests.
- *   - The middleware runs on Vercel's Edge Runtime by default, which is
- *     globally distributed and fast.
+ *   - Redirects happen before the route handler runs, avoiding a full
+ *     render for unauthorized requests.
+ *   - Next.js 16 runs proxy on the Node.js runtime.
  *
  * Admin authorization is NOT checked here - it requires the `ADMIN_EMAILS`
  * env var (server-only) and is enforced inside the `/admin` page + query
- * layer via `requireAdmin()`. This keeps middleware fast and stateless.
+ * layer via `requireAdmin()`. This keeps the proxy fast and stateless.
  *
  * Reference: https://supabase.com/docs/guides/auth/server-side/nextjs
  */
 
-export async function middleware(request: Parameters<typeof updateSession>[0]) {
+export async function proxy(request: Parameters<typeof updateSession>[0]) {
   return updateSession(request);
 }
 
 /**
- * Matcher - controls which paths middleware runs on.
+ * Matcher - controls which paths the proxy runs on.
  *
  * MUST be a static literal (Next.js parses this at build time - it cannot
  * reference imported variables). Kept in sync with `middlewareMatcher` in

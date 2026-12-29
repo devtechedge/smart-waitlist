@@ -5,7 +5,7 @@ import { publicEnv } from "@/lib/public-env";
 
 /**
  * Middleware helper: refresh the Supabase auth session + guard protected
- * routes. Called from `src/middleware.ts` (Phase 5).
+ * routes. Called from `src/proxy.ts` (Phase 5).
  *
  * What this does:
  *   1. Builds a Supabase client backed by the request's cookies.
@@ -102,7 +102,7 @@ export async function updateSession(
 
 /**
  * The set of route prefixes that the middleware should run on.
- * Used by `src/middleware.ts` (Phase 5) via `matcher`.
+ * Used by `src/proxy.ts` (Phase 5) via `matcher`.
  *
  * NOTE: this excludes `_next/static`, `_next/image`, `favicon.ico`, and
  * any file with a literal extension (`.svg`, `.png`, etc.) so that static
