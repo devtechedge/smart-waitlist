@@ -2,6 +2,7 @@ import "server-only";
 import Stripe from "stripe";
 
 import { publicEnv } from "@/lib/public-env";
+import { isCheckoutTier, type CheckoutTier } from "@/lib/tier";
 
 /**
  * Stripe Server Client
@@ -35,17 +36,25 @@ export function getStripe(): Stripe | null {
   return cachedClient;
 }
 
-/** Price IDs for each tier - set these in your Stripe Dashboard + env vars. */
-export const TIER_PRICES = {
-  pro: () => process.env.STRIPE_PRO_PRICE_ID ?? "",
-  founder: () => process.env.STRIPE_FOUNDER_PRICE_ID ?? "",
-} as const;
+/**
+ * Resolve the configured Stripe price ID for a validated tier.
+ * Uses an explicit switch instead of dynamic property lookup so untrusted
+ * keys cannot dispatch to inherited object methods.
+ */
+export function resolveTierPriceId(tier: CheckoutTier): string {
+  switch (tier) {
+    case "pro":
+      return process.env.STRIPE_PRO_PRICE_ID ?? "";
+    case "founder":
+      return process.env.STRIPE_FOUNDER_PRICE_ID ?? "";
+  }
+}
 
 /** Tier metadata stored on the Stripe Checkout Session for webhook lookup. */
 export type CheckoutMetadata = {
   entryId: string;
   email: string;
-  tier: "pro" | "founder";
+  tier: CheckoutTier;
 };
 
 /**
@@ -58,12 +67,14 @@ export type CheckoutMetadata = {
 export async function createCheckoutSession(params: {
   entryId: string;
   email: string;
-  tier: "pro" | "founder";
+  tier: CheckoutTier;
 }): Promise<{ url: string } | null> {
+  if (!isCheckoutTier(params.tier)) return null;
+
   const stripe = getStripe();
   if (!stripe) return null;
 
-  const priceId = TIER_PRICES[params.tier]();
+  const priceId = resolveTierPriceId(params.tier);
   if (!priceId) return null;
 
   const appUrl = publicEnv.NEXT_PUBLIC_APP_URL;

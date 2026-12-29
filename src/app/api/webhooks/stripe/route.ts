@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import type Stripe from "stripe";
 
 import { verifyWebhookSignature, getStripe } from "@/lib/stripe";
+import { isCheckoutTier, type CheckoutTier } from "@/lib/tier";
 import { db, schema } from "@/db";
 import { eq } from "drizzle-orm";
 
@@ -74,11 +75,12 @@ export async function POST(request: NextRequest) {
 
 async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promise<void> {
   const metadata = session.metadata as
-    | { entryId: string; email: string; tier: "pro" | "founder" }
+    | { entryId: string; email: string; tier: string }
     | undefined;
+  const tier: CheckoutTier | null = isCheckoutTier(metadata?.tier) ? metadata.tier : null;
 
-  if (!metadata?.entryId || !metadata?.tier) {
-    console.error("[stripe webhook] missing metadata on session", session.id);
+  if (!metadata?.entryId || !tier) {
+    console.error("[stripe webhook] missing or invalid metadata on session", session.id);
     return;
   }
 
@@ -99,13 +101,22 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
     return;
   }
 
-  // Upgrade the tier + store Stripe IDs
+  // Upgrade the tier + store Stripe IDs (expanded objects carry an `id` field)
+  const customerId =
+    typeof session.customer === "string"
+      ? session.customer
+      : (session.customer?.id ?? null);
+  const subscriptionId =
+    typeof session.subscription === "string"
+      ? session.subscription
+      : (session.subscription?.id ?? null);
+
   await db
     .update(schema.waitlistEntries)
     .set({
-      tier: metadata.tier,
-      stripeCustomerId: session.customer as string ?? null,
-      stripeSubscriptionId: session.subscription as string ?? null,
+      tier: tier,
+      stripeCustomerId: customerId,
+      stripeSubscriptionId: subscriptionId,
       updatedAt: new Date(),
     })
     .where(eq(schema.waitlistEntries.id, entry.id));
@@ -117,11 +128,11 @@ async function handleCheckoutCompleted(session: Stripe.Checkout.Session): Promis
     targetEntryId: entry.id,
     targetEmail: entry.email,
     oldValue: entry.tier,
-    newValue: metadata.tier,
-    note: `Payment ${session.id} - ${metadata.tier} tier`,
+    newValue: tier,
+    note: `Payment ${session.id} - ${tier} tier`,
   });
 
-  console.log(`[stripe webhook] upgraded ${entry.email} to ${metadata.tier}`);
+  console.log(`[stripe webhook] upgraded ${entry.email} to ${tier}`);
 }
 
 // ============================================================================
